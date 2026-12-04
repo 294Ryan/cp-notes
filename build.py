@@ -1,7 +1,11 @@
+import base64
+import io
 import json
 import re
 import shutil
 import subprocess
+import time
+import urllib.request
 from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import quote
@@ -13,6 +17,7 @@ outDir = rootDir / "content" / "solutions"
 docSections = ["notes", "contests"]    # 筆記與心得：<區>/<分類>/<檔名>.md，分類只有一層
 dataDir = rootDir / "data"
 staticDir = rootDir / "static"
+githubUser = "294Ryan"    # 網站圖示用此帳號的 GitHub 頭像
 codeExts = [".cpp", ".py", ".c"]
 srcExts = {".md", ".cpp", ".py", ".c"}
 zjPattern = re.compile(r"^([a-z]\d{3})-([^-]+)(?:-(.+))?$")    # 題名不含 -，其後皆為尾綴
@@ -243,4 +248,41 @@ staticDir.mkdir(exist_ok=True)
 search = [{"title": p["title"], "path": p["path"], "platform": p["platform"], "id": p["pid"], "tags": p["tags"], "date": int(p["uploadEpoch"])} for p in pages]
 (staticDir / "search.json").write_text(json.dumps(search, ensure_ascii=False), encoding="utf-8")    # 頁首搜尋用
 
+### Favicon ###
+faviconPngs = {"favicon-16x16.png": 16, "favicon-32x32.png": 32, "apple-touch-icon.png": 180,
+               "android-chrome-192x192.png": 192, "android-chrome-512x512.png": 512}    # 檔名與 Hextra 預設相同，才能覆蓋主題的圖示
+
+def makeFavicons(data):
+    from PIL import Image, ImageDraw
+    img = Image.open(io.BytesIO(data)).convert("RGBA")
+    mask = Image.new("L", (img.width * 4, img.height * 4), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, mask.width - 1, mask.height - 1), fill=255)
+    rounded = img.copy()
+    rounded.putalpha(mask.resize(img.size, Image.LANCZOS))    # 圓形裁切；放大 4 倍再縮小，邊緣才平滑
+    staticDir.mkdir(exist_ok=True)
+    for name, size in faviconPngs.items():
+        src = rounded if name.startswith("favicon-") else img    # 手機主畫面圖示保持方形，系統會自己裁切，透明處會變黑
+        src.resize((size, size), Image.LANCZOS).save(staticDir / name, "PNG")
+    rounded.save(staticDir / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+    buf = io.BytesIO()
+    rounded.resize((128, 128), Image.LANCZOS).save(buf, "PNG")
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128">'
+           f'<image width="128" height="128" href="data:image/png;base64,{b64}" xlink:href="data:image/png;base64,{b64}"/></svg>')
+    for name in ("favicon.svg", "favicon-dark.svg"):    # Hextra 優先用 svg，必須一併覆蓋
+        (staticDir / name).write_text(svg, encoding="utf-8")
+
+def buildFavicons():
+    ico = staticDir / "favicon.ico"
+    if ico.exists() and time.time() - ico.stat().st_mtime < 86400:
+        return    # 一天內抓過就不重抓
+    try:
+        req = urllib.request.Request(f"https://github.com/{githubUser}.png?size=512", headers={"User-Agent": "cp-notes-build"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            makeFavicons(r.read())
+        print("favicon updated")
+    except Exception as e:
+        print(f"skip favicon（沿用主題預設或舊圖示）: {e}")    # 沒網路或沒裝 Pillow 都不影響建置
+
+buildFavicons()
 print(f"done: {len(pages)} pages")

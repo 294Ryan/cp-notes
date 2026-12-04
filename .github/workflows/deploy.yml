@@ -39,7 +39,9 @@ jobs:
 
       - name: Build
         run: |
-          python3 build.py
+          python3 -m venv .venv
+          .venv/bin/pip install pillow==13.0.0
+          .venv/bin/python build.py
           hugo --minify
 
       - uses: actions/upload-pages-artifact@v3
