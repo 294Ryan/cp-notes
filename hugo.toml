@@ -1,0 +1,6 @@
+baseURL = "https://294Ryan.github.io/cp-notes/"
+languageCode = "zh-TW"
+title = "294Ryan"
+theme = "hextra"
+[params.search]
+  enable = false

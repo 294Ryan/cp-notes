@@ -1,0 +1,3 @@
+{{ define "main" }}
+{{ partial "cp/frame.html" (dict "page" . "groups" (.FirstSection.RegularPages.ByDate.Reverse.GroupByParam "platform" "desc") "empty" false) }}
+{{ end }}

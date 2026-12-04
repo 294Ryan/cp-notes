@@ -1,0 +1,90 @@
+{{ define "main" }}
+{{ $stats := site.Data.stats }}
+{{ $base := (urls.Parse site.BaseURL).Path }}
+<div class="cphome">
+  <section class="hero"><h1>{{ site.Title }}</h1><p>Competitive Programming Notes</p></section>
+
+  <div class="two">
+    <section class="card"><h2>About me</h2><div class="about content">{{ if os.FileExists "about.md" }}{{ os.ReadFile "about.md" | markdownify }}{{ end }}</div></section>
+    <section class="card">
+      <h2>Solved Stats</h2>
+      {{ with $stats }}
+        {{ $max := 1 }}{{ range .platforms }}{{ if gt .count $max }}{{ $max = .count }}{{ end }}{{ end }}
+        <div class="st">
+          <div class="vb">
+            {{ range $i, $p := .platforms }}
+              {{ $cls := "cx" }}{{ if eq $i 0 }}{{ $cls = "c0" }}{{ else if eq $i 1 }}{{ $cls = "c1" }}{{ end }}
+              <div><b>{{ $p.count }}</b><u class="{{ $cls }}" style="--h:{{ int (div (mul $p.count 110) $max) }}"></u><span>{{ $p.name }}</span></div>
+            {{ end }}
+          </div>
+          <div class="tot"><span>Total</span><b>{{ .total }}</b></div>
+        </div>
+      {{ end }}
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="hw">
+      <div class="lg2"><span>More</span><i class="l4"></i><i class="l3"></i><i class="l2"></i><i class="l1"></i><i class="l0"></i><span>Less</span></div>
+      <div class="sc"><div id="hm"></div></div>
+    </div>
+    <div id="pn" class="pn"></div>
+  </section>
+  <div id="tip"></div>
+  <div id="hm-data" hidden data-hm="{{ site.Data.heatmap | jsonify | string }}" data-base="{{ $base }}"></div>
+
+  {{ with site.Data.newPosts }}
+    <section class="card np"><h2>New Posts</h2>
+      {{ range . }}<a href="{{ $base }}{{ strings.TrimPrefix "/" .path }}"><span class="nt">{{ .title }}</span><span class="nd">{{ .date }}</span></a>{{ end }}
+    </section>
+  {{ end }}
+</div>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var box = $("#hm-data");
+  var HM = JSON.parse(box.dataset.hm);    // 日期 -> {score, items}
+  var BASE = box.dataset.base;
+  var f = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  var lv = function (s) { return s < 1 ? 0 : s < 2 ? 1 : s < 3 ? 2 : s < 5 ? 3 : 4; };
+  var esc = function (t) { return t.replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
+  function det(x, full) {
+    var h = "<b>" + x.day + "</b>";
+    if (!x.items.length) return h + '<div class="dm">No changes</div>';
+    return h + x.items.map(function (i) {
+      var t = esc(i.title);
+      return "<div>" + i.type + " " + (full ? '<a href="' + BASE + i.path.slice(1) + '">' + t + "</a>" : t) + "</div>";
+    }).join("");
+  }
+  // 顯示區間：往前 52 週加本週，從週日開始
+  var end = new Date(), d = new Date(end);
+  d.setDate(end.getDate() - end.getDay() - 364);
+  var days = [], html = "";
+  for (var i = 0; d <= end; i++, d.setDate(d.getDate() + 1)) {
+    var key = f(d), rec = HM[key] || { score: 0, items: [] };
+    days.push({ day: key, items: rec.items });
+    html += '<i class="l' + lv(rec.score) + '" data-i="' + i + '"></i>';
+  }
+  var hm = $("#hm"), tip = $("#tip"), pn = $("#pn"), sc = $(".sc");
+  hm.innerHTML = html;
+  hm.onmouseover = function (e) {
+    var c = e.target.dataset.i;
+    if (c == null) return;
+    var r = e.target.getBoundingClientRect();
+    tip.innerHTML = det(days[c], 0);
+    tip.style.display = "block";
+    tip.style.left = Math.max(4, Math.min(r.left, innerWidth - 260)) + "px";
+    tip.style.top = (r.bottom + 6) + "px";
+  };
+  hm.onmouseleave = function () { tip.style.display = "none"; };
+  hm.onclick = function (e) { var c = e.target.dataset.i; if (c != null) pn.innerHTML = det(days[c], 1); };
+  document.addEventListener("click", function (e) { if (!e.target.closest("#hm,#pn")) pn.innerHTML = ""; });
+  // 預設捲到最右（最新的一段）；載入完成與視窗尺寸改變後都再捲一次
+  var toEnd = function () { sc.scrollLeft = sc.scrollWidth; };
+  toEnd();
+  addEventListener("load", toEnd);
+  if (window.ResizeObserver) new ResizeObserver(toEnd).observe(sc);
+})();
+</script>
+{{ end }}

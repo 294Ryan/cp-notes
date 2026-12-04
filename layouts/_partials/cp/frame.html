@@ -1,0 +1,144 @@
+{{- /* 文章頁共用框架：左側文章列、文章區、右側資訊欄。context: page, groups, empty, title */ -}}
+{{ $page := .page }}
+{{ $groups := .groups }}
+{{ $empty := .empty }}
+{{ $gh := site.Params.githubUser | default "294Ryan" }}
+{{ $langs := slice (dict "ext" "cpp" "label" "C++" "lang" "cpp") (dict "ext" "py" "label" "Python" "lang" "python") (dict "ext" "c" "label" "C" "lang" "c") }}
+<div class="cpdoc"{{ if $empty }} data-empty="1"{{ end }}>
+  <button class="hb" type="button" aria-label="Toggle article list"><svg class="r" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17l5-5-5-5M13 17l5-5-5-5"/></svg><svg class="l" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
+  <div class="bd"></div>
+  <nav class="dr"><div class="dl">
+    {{ if $empty }}<p class="none">未找到任何已發佈的文章</p>{{ end }}
+    {{ range $groups }}
+      <b>{{ .Key }}</b>
+      {{ range .Pages }}<a href="{{ .RelPermalink }}"{{ if and (not $empty) (eq .RelPermalink $page.RelPermalink) }} class="on"{{ end }}>{{ .Title }}</a>{{ end }}
+    {{ end }}
+  </div></nav>
+
+  <article>
+    {{ if $empty }}
+      <h1>{{ .title }}</h1>
+    {{ else }}
+      <h1>{{ $page.Title }}</h1>
+      {{ if $page.Params.problemUrl }}<p class="sub"><a href="{{ $page.Params.problemUrl }}" target="_blank" rel="noopener">{{ $page.Params.platform }}-{{ $page.Params.problemId }}</a></p>{{ else if ne $page.Section "solutions" }}<p class="sub">{{ $page.Params.platform }}</p>{{ end }}
+      <div class="content">{{ $page.Content }}</div>
+
+      {{ $codes := slice }}
+      {{ range $langs }}{{ $l := . }}{{ with $page.Resources.GetMatch (printf "code.%s" $l.ext) }}{{ $codes = $codes | append (dict "label" $l.label "lang" $l.lang "code" .Content) }}{{ end }}{{ end }}
+      {{ if $codes }}
+        <h2 id="solution-code">解題程式碼</h2>
+        <div class="tabs">
+          {{ range $i, $c := $codes }}<button type="button" class="{{ if eq $i 0 }}on{{ end }}">{{ $c.label }}</button>{{ end }}
+          <button type="button" class="cp">Copy</button>
+        </div>
+        {{ range $i, $c := $codes }}<div class="pane"{{ if ne $i 0 }} hidden{{ end }}>{{ transform.Highlight $c.code $c.lang "noClasses=true,style=github-dark" }}</div>{{ end }}
+      {{ end }}
+    {{ end }}
+  </article>
+
+  <aside class="rp">
+    <a class="who" href="https://github.com/{{ $gh }}" target="_blank" rel="noopener"><span class="av">{{ substr (replaceRE "^[^A-Za-z]+" "" $gh | default $gh) 0 1 | upper }}<img src="https://github.com/{{ $gh }}.png" alt="" onerror="this.remove()"></span><b>{{ $gh }}</b></a>
+    <hr>
+    <p class="dh">目錄：</p>
+    <div id="toc"></div>
+    {{ if not $empty }}
+      {{ with $page.Params.tags }}<hr><p>{{ range . }}<a class="tl" href="{{ printf "/tags/%s/" (. | urlize) | relURL }}">#{{ . }}</a>{{ end }}</p>{{ end }}
+      <hr>
+      <p class="dt">上傳時間: {{ $page.Date.Format "2006-01-02" }}<br>最後編輯: {{ $page.Lastmod.Format "2006-01-02" }}</p>
+    {{ end }}
+  </aside>
+</div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var root = $(".cpdoc"), hb = $(".hb"), dr = $(".dr"), dl = $(".dl"), readyTimer;
+  var narrow = matchMedia("(max-width:1099.98px)"), canHover = matchMedia("(hover:hover)");
+  var collapsed = function () { return narrow.matches || root.classList.contains("off"); };    // 只露出右緣線條的狀態
+
+  // 寬螢幕：左側樹可收成右緣線條，狀態記在瀏覽器
+  try { if (localStorage.getItem("cpNavOff") === "1") root.classList.add("off"); } catch (e) {}
+  // 收合時滑鼠或手指靠近就展開，離開（僅限 hover 開啟）或點背景、Esc 收合；展開動畫結束後才能點文章
+  // 展開鈕圖示：目前處於展開狀態顯示 <<，收合狀態顯示 >>
+  function icon() { hb.classList.toggle("is-l", narrow.matches ? root.classList.contains("open") : !root.classList.contains("off")); }
+  function setOpen(o, hover) {
+    root.classList.toggle("open", !!o);
+    root.dataset.hv = o && hover ? "1" : "";
+    root.classList.remove("ready");
+    clearTimeout(readyTimer);
+    if (o) readyTimer = setTimeout(function () { if (root.classList.contains("open")) root.classList.add("ready"); }, 280);
+    icon();
+  }
+  icon();
+  if (root.dataset.empty && narrow.matches) setOpen(1);    // 分類沒有文章時，窄螢幕直接展開左側樹，讓提示看得到
+  hb.onclick = function () {
+    if (!narrow.matches) {
+      var off = root.classList.toggle("off");
+      setOpen(0);
+      try { localStorage.setItem("cpNavOff", off ? "1" : "0"); } catch (e) {}
+    } else if (root.classList.contains("open") && root.dataset.hv) root.dataset.hv = "";    // hover 開啟後點擊：固定不收合
+    else setOpen(!root.classList.contains("open"));
+  };
+  [dr, hb].forEach(function (el) {
+    el.addEventListener("mouseenter", function () { if (collapsed() && canHover.matches && !root.classList.contains("open")) setOpen(1, 1); });
+  });
+  dr.addEventListener("touchstart", function () { if (collapsed() && !root.classList.contains("open")) setOpen(1); }, { passive: true });
+  dr.addEventListener("mouseleave", function () { if (root.dataset.hv) setOpen(0); });
+  $(".bd").onclick = function () { setOpen(0); };
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(0); });
+  narrow.addEventListener("change", function () { setOpen(0); });
+  var cur = $(".dr a.on");
+  if (cur) dl.scrollTop = cur.offsetTop - dl.clientHeight / 2 + cur.offsetHeight / 2;    // 讓目前文章在列表中間
+
+  // 程式碼分頁與複製
+  var tabs = $(".cpdoc .tabs");
+  if (tabs) {
+    var btns = tabs.querySelectorAll("button:not(.cp)"), panes = document.querySelectorAll(".cpdoc .pane"), cp = $(".cp", tabs);
+    btns.forEach(function (b, i) {
+      b.onclick = function () {
+        btns.forEach(function (x, j) { x.classList.toggle("on", j === i); panes[j].hidden = j !== i; });
+      };
+    });
+    cp.onclick = function () {
+      var text = $(".cpdoc .pane:not([hidden]) pre").textContent;
+      var done = function () { cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy"; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done);
+      else {    // 非安全環境的備用做法
+        var ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand("copy"); ta.remove(); done();
+      }
+    };
+  }
+
+  // 目錄：文章內 h2~h4，每層縮排四個空白，最後加「跳至底部」
+  var hs = document.querySelectorAll(".cpdoc article h2, .cpdoc article h3, .cpdoc article h4");
+  var toc = $("#toc");
+  hs.forEach(function (h, i) { if (!h.id) h.id = "h" + i; });
+  function row(lv, text, id) {
+    var d = document.createElement("div");
+    d.appendChild(document.createTextNode(" ".repeat(4 * lv)));
+    var bl = document.createElement("span");
+    bl.className = "bl" + (lv === 1 ? " o" : "");
+    d.appendChild(bl);
+    var a = document.createElement("a");
+    a.textContent = text; a.dataset.t = id;
+    d.appendChild(a);
+    return d;
+  }
+  toc.appendChild(row(0, "回到頂部", "top"));
+  hs.forEach(function (h) {
+    var c = h.cloneNode(true);
+    c.querySelectorAll(".subheading-anchor").forEach(function (x) { x.remove(); });
+    toc.appendChild(row(+h.tagName[1] - 2, c.textContent.trim(), h.id));
+  });
+  toc.appendChild(row(0, "跳至底部", "end"));
+  toc.onclick = function (e) {
+    var i = e.target.dataset.t;
+    if (!i) return;
+    if (i === "top") scrollTo({ top: 0, behavior: "smooth" });
+    else if (i === "end") scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+    else document.getElementById(i).scrollIntoView({ behavior: "smooth" });
+  };
+})();
+</script>

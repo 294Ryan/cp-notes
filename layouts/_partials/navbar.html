@@ -1,0 +1,159 @@
+{{ $base := (urls.Parse site.BaseURL).Path }}
+{{ $sec := .Section }}
+{{ $tabs := slice (dict "key" "notes" "label" "程式筆記") (dict "key" "solutions" "label" "解題程式") (dict "key" "contests" "label" "競程心得") }}
+<header class="cpnav" data-base="{{ $base }}">
+  <nav>
+    <i class="pill" aria-hidden="true"></i>
+    <a href="{{ $base }}"{{ if .IsHome }} class="on"{{ end }}>首頁</a>
+    {{- range $tabs }}
+      {{- $t := . }}
+      {{- /* 頁籤直接連到該分類最上方的文章，省去中間的跳轉頁，換頁動畫才連貫；沒有文章時連到分類頁 */ -}}
+      {{- $url := printf "%s%s/" $base $t.key }}
+      {{- with site.GetPage (printf "/%s" $t.key) }}
+        {{- with .RegularPages.ByDate.Reverse.GroupByParam "platform" "desc" }}{{ $url = (index (index . 0).Pages 0).RelPermalink }}{{ end }}
+      {{- end }}
+    <a href="{{ $url }}"{{ if eq $sec $t.key }} class="on"{{ end }}>{{ $t.label }}</a>
+    {{- end }}
+  </nav>
+  <div class="sw"><input id="cpq" type="search" placeholder="Search titles or #tags…" aria-label="Search" autocomplete="off"><div id="cpres"></div></div>
+  <button id="cpth" type="button" aria-label="Toggle dark mode" title="Toggle dark mode"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+</header>
+<script>
+(function () {
+  var h = document.querySelector(".cpnav"), base = h.dataset.base;
+  var q = h.querySelector("#cpq"), res = h.querySelector("#cpres"), idx = null;
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
+  h.classList.add("js");
+
+  // 頁籤底色：一顆會滑動的色塊。新頁面載入時先放在上一頁的位置（記在 sessionStorage），再滑到目前頁籤
+  var nav = h.querySelector("nav"), pill = nav.querySelector(".pill"), on = nav.querySelector("a.on");
+  var box = function (a) { return { x: a.offsetLeft, y: a.offsetTop, w: a.offsetWidth, h: a.offsetHeight }; };
+  var put = function (b) { pill.style.width = b.w + "px"; pill.style.height = b.h + "px"; pill.style.transform = "translate(" + b.x + "px," + b.y + "px)"; };
+  var still = function (fn) { pill.style.transition = "none"; fn(); void pill.offsetWidth; pill.style.transition = ""; };    // 不經動畫直接定位
+  if (on) {
+    var to = box(on), from = null;
+    try { from = JSON.parse(sessionStorage.getItem("cpPill")); } catch (e) {}
+    if (!from || typeof from.x !== "number") from = null;
+    pill.style.transition = "none";
+    put(from || to);
+    pill.classList.add("show");
+    try { sessionStorage.setItem("cpPill", JSON.stringify(to)); } catch (e) {}
+    var moved = from && (from.x !== to.x || from.y !== to.y || from.w !== to.w);
+    if (moved) {    // 等換頁轉場開始（cpReady 由 head 的小腳本提供）再滑動
+      Promise.resolve(window.cpReady).then(function () { requestAnimationFrame(function () { pill.style.transition = ""; put(to); }); });
+    } else requestAnimationFrame(function () { pill.style.transition = ""; });
+    var fit = function () { still(function () { put(box(on)); }); };
+    addEventListener("resize", fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!moved) fit(); });
+  } else {
+    try { sessionStorage.removeItem("cpPill"); } catch (e) {}
+  }
+
+  // 搜尋：第一次聚焦或輸入時才載入 search.json（標題、平台、題號、標籤、上傳時間）
+  var SECS = ["solutions", "notes", "contests"];    // 結果顯示順序：解題、筆記、心得
+  function load(cb) {
+    if (idx) return cb();
+    fetch(base + "search.json").then(function (r) { return r.json(); }).catch(function () { return []; }).then(function (j) { idx = j; cb(); });
+  }
+  function topTags() {    // 所有文章用到的標籤，依使用次數排序，最多 10 個
+    var c = {};
+    idx.forEach(function (x) {
+      (x.tags || []).forEach(function (t) {
+        var k = t.toLowerCase();
+        (c[k] = c[k] || { name: t, n: 0 }).n++;
+      });
+    });
+    return Object.keys(c).map(function (k) { return c[k]; })
+      .sort(function (a, b) { return b.n - a.n || a.name.localeCompare(b.name); }).slice(0, 10);
+  }
+  var act = -1;    // 方向鍵目前選取的項目（-1 為未選）
+  var items = function () { return res.querySelectorAll("a, .chip"); };
+  function mark(i) {
+    var l = items();
+    if (!l.length) { act = -1; return; }
+    act = (i + l.length) % l.length;
+    l.forEach(function (el, k) { el.classList.toggle("act", k === act); });
+    l[act].scrollIntoView({ block: "nearest" });
+  }
+  function show(html) { res.innerHTML = html; res.style.display = "block"; act = -1; }
+  var secOf = function (x) { return x.path.split("/")[1]; };
+  function find() {
+    load(function () {
+      var v = q.value.trim().toLowerCase();
+      if (!v || v === "#") {    // 搜尋欄空白：顯示常用標籤
+        var top = topTags();
+        if (!top.length) { res.style.display = "none"; return; }
+        show('<div class="tg">' + top.map(function (t) {
+          return '<span class="chip" role="button" tabindex="0" data-t="' + esc(t.name) + '">#' + esc(t.name) + "</span>";
+        }).join("") + "</div>");
+        return;
+      }
+      var tagMode = v.charAt(0) === "#", s = tagMode ? v.slice(1) : v, m = [];
+      idx.forEach(function (x) {    // 優先級 0：標題（含平台、題號）符合；1：標籤符合
+        var hit = [], pr = -1;
+        if (!tagMode && (x.title + " " + x.platform + " " + x.id).toLowerCase().indexOf(s) >= 0) pr = 0;
+        else {
+          hit = (x.tags || []).filter(function (t) { return t.toLowerCase().indexOf(s) >= 0; });
+          if (hit.length) pr = 1;
+        }
+        if (pr >= 0) m.push({ x: x, pr: pr, hit: hit });
+      });
+      var cmp = function (a, b) { return a.pr - b.pr || (b.x.date || 0) - (a.x.date || 0) || a.x.title.localeCompare(b.x.title); };
+      var order = SECS.concat(m.map(function (r) { return secOf(r.x); }).filter(function (k, i, arr) { return SECS.indexOf(k) < 0 && arr.indexOf(k) === i; }));
+      var groups = order.map(function (k) { return m.filter(function (r) { return secOf(r.x) === k; }).sort(cmp); })
+        .filter(function (g) { return g.length; });
+      show(groups.length
+        ? groups.map(function (g) {
+            return g.map(function (r) {
+              var sub = r.pr ? r.hit.map(function (t) { return "#" + t; }).join(" ") : r.x.id ? r.x.platform + "-" + r.x.id : r.x.platform;
+              return '<a href="' + base + r.x.path.slice(1) + '"><span>' + esc(r.x.title) + "</span><small>" + esc(sub) + "</small></a>";
+            }).join("");
+          }).join("<hr>")
+        : '<div class="nr">No results</div>');
+    });
+  }
+  function pick(el) {    // 點標籤：填進搜尋欄並顯示該標籤的結果
+    var c = el.closest(".chip");
+    if (!c) return;
+    q.value = "#" + c.dataset.t;
+    q.focus();
+    find();
+  }
+  res.addEventListener("click", function (e) { pick(e.target); });
+  res.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e.target); } });
+  q.addEventListener("input", find);
+  q.addEventListener("focus", find);
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (res.style.display !== "block") return;
+      e.preventDefault();
+      mark(act < 0 ? (e.key === "ArrowDown" ? 0 : -1) : act + (e.key === "ArrowDown" ? 1 : -1));
+    }
+    if (e.key === "Enter") {
+      var el = items()[act] || res.querySelector("a");
+      if (!el) return;
+      if (el.tagName === "A") location.href = el.href; else pick(el);
+    }
+    if (e.key === "Escape") { res.style.display = "none"; q.blur(); }
+  });
+  document.addEventListener("click", function (e) { if (!e.composedPath().some(function (n) { return n.classList && n.classList.contains("sw"); })) res.style.display = "none"; });    // 點標籤後結果列重繪，e.target 已脫離 DOM，故改用 composedPath
+
+  // 深色模式：沿用 Hextra 的 html.dark 與 color-theme 儲存鍵
+  var thBtn = h.querySelector("#cpth"), spin = 0;
+  thBtn.onclick = function () {
+    var r = document.documentElement, t = r.classList.contains("dark") ? "light" : "dark";
+    var apply = function () {
+      r.classList.remove("light", "dark");
+      r.classList.add(t);
+      r.style.colorScheme = t;
+    };
+    spin += 180;
+    thBtn.firstElementChild.style.transform = "rotate(" + spin + "deg)";
+    try { localStorage.setItem("color-theme", t); } catch (e) {}
+    // 支援 View Transitions 時整頁交叉淡入；不支援或使用者偏好減少動態時直接切換
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (document.startViewTransition && !reduce) document.startViewTransition(apply);
+    else apply();
+  };
+})();
+</script>

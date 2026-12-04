@@ -1,0 +1,10 @@
+{{ define "main" }}
+{{ $groups := .RegularPages.ByDate.Reverse.GroupByParam "platform" "desc" }}
+{{ $titles := dict "notes" "程式筆記" "solutions" "解題程式" "contests" "競程心得" }}
+{{ if $groups }}
+  {{ $first := index (index $groups 0).Pages 0 }}
+  <noscript><p style="padding:24px"><a href="{{ $first.RelPermalink }}">{{ $first.Title }}</a></p></noscript>
+{{ else }}
+  {{ partial "cp/frame.html" (dict "page" . "groups" $groups "empty" true "title" (index $titles .Section | default .Title)) }}
+{{ end }}
+{{ end }}

@@ -1,0 +1,35 @@
+{{- with resources.Get "css/cp.css" -}}
+  {{- $css := . | fingerprint -}}
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}">
+{{- end }}
+{{- /* 分類頁有文章時，直接開啟左側樹最上方的那一篇 */ -}}
+{{- if and (eq .Kind "section") .RegularPages -}}
+  {{- $groups := .RegularPages.ByDate.Reverse.GroupByParam "platform" "desc" -}}
+  {{- with $groups -}}
+    {{- $first := index (index . 0).Pages 0 -}}
+    <meta http-equiv="refresh" content="0;url={{ $first.RelPermalink }}">
+    <script>location.replace({{ $first.RelPermalink }});</script>
+  {{- end -}}
+{{- end -}}
+<script>
+/* 換頁轉場（跨頁 View Transitions）：轉場期間讓頁首獨立成層、不跟著淡入淡出，頁籤色塊才能在上面滑動 */
+(function () {
+  var hd = function () { return document.querySelector(".cpnav"); };
+  addEventListener("pageswap", function (e) {
+    var h = hd();
+    if (e.viewTransition && h) h.style.viewTransitionName = "cpnav";
+  });
+  window.cpReady = new Promise(function (done) {    // 轉場動畫開始時 resolve；不支援的瀏覽器很快就 resolve
+    var t = setTimeout(done, 800);
+    addEventListener("pagereveal", function (e) {
+      var h = hd(), vt = e.viewTransition;
+      if (!vt) { clearTimeout(t); done(); return; }
+      if (!h) { vt.skipTransition(); clearTimeout(t); done(); return; }
+      h.style.viewTransitionName = "cpnav";
+      vt.ready.then(function () { clearTimeout(t); done(); }, function () { clearTimeout(t); done(); });
+      vt.finished.finally(function () { h.style.viewTransitionName = ""; });
+    });
+    if (!("onpagereveal" in window)) { clearTimeout(t); done(); }
+  });
+})();
+</script>

@@ -1,0 +1,161 @@
+.cpdoc,.cphome,.cpnav{--card:#fff;--ink:#14202e;--mute:#5b6776;--line:#d5dce5;--acc:#2447c8;--tint:#e3e9fb;--code:#0d1117;--cf:#e6edf5;--h0:#e4e9ee;--h1:#bfe3cf;--h2:#7fc9a0;--h3:#3ea872;--h4:#1f7a4d;color:var(--ink)}
+html.dark .cpdoc,html.dark .cphome,html.dark .cpnav{--card:#162130;--ink:#e6edf5;--mute:#93a1b3;--line:#263446;--acc:#8aa6ff;--tint:#1f2c4d;--h0:#1e2a38;--h1:#1f4a3a;--h2:#2a7455;--h3:#3aa377;--h4:#6fd3a3}
+.cpdoc{flex:1 0 auto;width:100%;display:block;padding:16px 16px 24px 36px;color:var(--ink)}
+.cpdoc article{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px 22px;min-width:0}
+.cpdoc article h1{font-size:28px;font-weight:700;margin:0 0 6px;line-height:1.4}
+.cpdoc article h2{font-size:20px;font-weight:700;margin:24px 0 4px;line-height:1.4}
+.cpdoc article h3{font-size:16px;font-weight:700;margin:18px 0 4px}
+.cpdoc article h4{font-size:15px;font-weight:700;margin:14px 0 4px}
+.cpdoc article [id]{scroll-margin-top:calc(var(--hextra-navbar-height,56px) + 12px)}
+.cpdoc .none{margin:8px 0 0;color:var(--mute)}
+.cpdoc .dl .none{margin:14px 10px 0;font-size:14px;line-height:1.6}
+.cpdoc .sub{margin:0 0 14px;color:var(--mute)}
+.cpdoc .sub a{color:var(--acc)}
+.cpdoc .content{line-height:1.75}
+/* 頁首：頁籤、搜尋、深色模式；窄螢幕分兩列 */
+:root{--hextra-navbar-height:56px}
+.cpnav{position:sticky;top:0;z-index:20;box-sizing:border-box;height:var(--hextra-navbar-height);display:flex;flex-wrap:wrap;align-content:center;align-items:center;gap:6px 16px;padding:0 16px;background:#fff;border-bottom:1px solid var(--line);color:var(--ink)}
+html.dark .cpnav{background:#111}
+.cpnav nav{position:relative;display:flex;gap:4px;flex:1;min-width:0}
+.cpnav .pill{position:absolute;left:0;top:0;width:0;height:0;border-radius:99px;background:var(--tint);opacity:0;pointer-events:none;transition:transform .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1),height .35s cubic-bezier(.4,0,.2,1),opacity .2s}
+.cpnav .pill.show{opacity:1}
+.cpnav nav a{position:relative;z-index:1;padding:4px 12px;border-radius:99px;text-decoration:none;color:var(--mute);font-size:14px;line-height:24px;white-space:nowrap}
+.cpnav nav a:hover{background:var(--tint)}
+.cpnav nav a.on{color:var(--acc);font-weight:600}
+.cpnav:not(.js) nav a.on{background:var(--tint)}
+.cpnav .sw{position:relative}
+.cpnav input{box-sizing:border-box;width:220px;max-width:100%;height:34px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font-size:14px}
+.cpnav input:focus{outline:2px solid var(--acc);outline-offset:-1px}
+#cpres{position:absolute;right:0;top:calc(100% + 6px);z-index:40;display:none;width:340px;max-width:calc(100vw - 24px);max-height:60vh;overflow-y:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+#cpres a{display:flex;justify-content:space-between;gap:10px;padding:7px 12px;font-size:14px;color:var(--ink);text-decoration:none}
+#cpres a:hover,#cpres a.act{background:var(--tint)}
+#cpres small{flex:none;color:var(--mute);font-size:12px;line-height:22px}
+#cpres .nr{padding:8px 12px;font-size:14px;color:var(--mute)}
+#cpres a span{min-width:0;overflow-wrap:anywhere}
+#cpres hr{margin:4px 0;border:0;border-top:1px solid var(--line)}
+#cpres .tg{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px}
+#cpres .chip{padding:1px 10px;border:1px solid var(--line);border-radius:99px;font-size:13px;line-height:22px;color:var(--acc);cursor:pointer;user-select:none}
+#cpres .chip:hover,#cpres .chip:focus-visible,#cpres .chip.act{background:var(--tint);outline:0}
+.cpnav button{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:99px;background:transparent;color:var(--mute);cursor:pointer;transition:background .15s,color .15s}
+.cpnav button:hover{background:var(--tint);color:var(--acc)}
+@media(max-width:720px){
+:root{--hextra-navbar-height:88px}
+.cpnav{padding:0 12px;gap:6px 8px}
+.cpnav nav{flex:1 1 100%;overflow-x:auto;scrollbar-width:none}
+.cpnav nav::-webkit-scrollbar{display:none}
+.cpnav nav a{flex:none;padding:4px 10px;font-size:13px}
+.cpnav .sw{flex:1}
+.cpnav input{width:100%}
+#cpres{left:0;right:0;width:auto}
+}
+/* 展開鈕：固定在左上，與頁面一致的無邊框圖示 */
+.cpdoc{--sw:14px}
+.cpdoc .hb{position:fixed;z-index:70;left:8px;top:calc(var(--hextra-navbar-height,56px) + 8px);width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--mute);cursor:pointer;display:grid;place-items:center;transition:background .15s,color .15s}
+.cpdoc .hb:hover{background:var(--tint);color:var(--acc)}
+.cpdoc .hb svg{display:block}
+.cpdoc .hb .l{display:none}
+.cpdoc .hb.is-l .r{display:none}
+.cpdoc .hb.is-l .l{display:block}
+/* 左側文章列：收合時只露出右緣，每篇文章是一段垂直線，展開後與文章列一一對齊 */
+.cpdoc .bd{position:fixed;inset:var(--hextra-navbar-height,56px) 0 0 0;z-index:55;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s}
+.cpdoc.open .bd{opacity:1;pointer-events:auto}
+.cpdoc .dr{position:fixed;top:var(--hextra-navbar-height,56px);bottom:0;left:0;z-index:60;width:min(300px,84vw);padding-top:44px;background:var(--card);border-right:1px solid var(--line);transform:translateX(calc(-100% + var(--sw)));transition:transform .25s ease}
+.cpdoc .dl{position:relative;height:100%;padding:0 8px 16px;overflow-y:auto;scrollbar-width:none}
+.cpdoc .dl::-webkit-scrollbar{display:none}
+.cpdoc.open .dr{transform:none}
+.cpdoc .dr b{display:block;margin:10px 0 2px 10px;font-size:12px;color:var(--mute)}
+.cpdoc .dr a{position:relative;display:block;margin:2px 0;padding:6px 14px;border-radius:6px;color:var(--mute);font-size:15px;text-decoration:none;pointer-events:none}
+.cpdoc.ready .dr a{pointer-events:auto}
+.cpdoc .dr a::after{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;border-radius:2px;background:currentColor;opacity:.4}
+.cpdoc .dr a:hover{background:var(--tint)}
+.cpdoc .dr a.on{background:var(--tint);color:var(--acc);font-weight:600}
+.cpdoc .dr a.on::after{opacity:1}
+/* 右側資訊欄（窄螢幕在文章下方） */
+.cpdoc .rp{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:13px}
+.cpdoc .rp p{margin:0}
+.cpdoc .rp hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.cpdoc .who{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
+.cpdoc .who b{font-size:15px}
+.cpdoc .av{position:relative;overflow:hidden;width:36px;height:36px;border-radius:50%;background:var(--tint);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700}
+.cpdoc .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cpdoc .dh{color:var(--mute);margin-bottom:2px}
+.cpdoc #toc div{white-space:pre-wrap;line-height:1.7}
+.cpdoc #toc a{color:inherit;text-decoration:underline;cursor:pointer}
+.cpdoc .bl{display:inline-block;width:5px;height:5px;border-radius:50%;box-sizing:border-box;background:currentColor;vertical-align:.25em;margin-right:7px}
+.cpdoc .bl.o{background:transparent;border:1px solid currentColor}
+.cpdoc .tl{display:inline-block;color:var(--acc);margin-right:10px;text-decoration:none}
+.cpdoc .dt{color:var(--mute);line-height:1.8}
+/* 程式碼分頁與複製鍵 */
+.cpdoc .tabs{display:flex;align-items:center;gap:2px;margin-top:8px;padding:6px 8px 0;background:var(--code);border-radius:6px 6px 0 0}
+.cpdoc .tabs button{border:0;border-radius:0;background:transparent;color:var(--cf);opacity:.6;font-size:13px;padding:2px 12px;cursor:pointer}
+.cpdoc .tabs button.on{background:rgba(255,255,255,.14);opacity:1}
+.cpdoc .tabs .cp{margin:0 0 4px auto;padding:2px 10px;border:1px solid rgba(255,255,255,.25);border-radius:4px;opacity:.85}
+.cpdoc .tabs .cp:hover{opacity:1;background:rgba(255,255,255,.14)}
+.cpdoc .pane .highlight{margin:0}
+.cpdoc .pane pre{margin:0;padding:14px 16px;border-radius:0 0 6px 6px;overflow-x:auto;font-size:13px;line-height:1.6}
+/* 寬螢幕：左側樹與右側資訊欄貼齊兩側；左側樹可收成右緣線條 */
+@media(min-width:1100px){
+.cpdoc{display:grid;grid-template-columns:260px minmax(0,1fr) 220px;padding:16px 0 24px;transition:grid-template-columns .25s ease}
+.cpdoc.off{grid-template-columns:36px minmax(0,1fr) 220px}
+.cpdoc>article{grid-column:2;justify-self:center;width:calc(100% - 40px);max-width:980px}
+.cpdoc .dr{width:260px}
+.cpdoc:not(.off) .dl{scrollbar-width:thin}
+.cpdoc:not(.off) .dl::-webkit-scrollbar{display:block;width:8px}
+.cpdoc>article{align-self:start}
+.cpdoc:not(.off) .dr{transform:none}
+.cpdoc:not(.off) .dr a{pointer-events:auto}
+.cpdoc:not(.off) .dr a::after{display:none}
+.cpdoc .rp{position:fixed;top:var(--hextra-navbar-height,56px);right:0;bottom:0;width:220px;margin:0;border-width:0 0 0 1px;border-radius:0;overflow-y:auto}
+}
+/* 首頁 */
+.cphome{flex:1 0 auto;width:100%;max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+.cphome h2{font-size:20px;font-weight:700;margin:0 0 4px;text-align:center}
+.cphome .hero{text-align:center;padding:40px 0 28px}
+.cphome .hero h1{font-size:44px;font-weight:700;margin:0;line-height:1.3}
+.cphome .hero p{margin:6px 0 0;font-size:17px;color:var(--mute)}
+.cphome .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 20px;margin-bottom:16px}
+.cphome .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.cphome .two .card{margin:0;min-height:230px;display:flex;flex-direction:column}
+.cphome .two .card>h2{flex:none}
+@media(max-width:720px){.cphome .two{grid-template-columns:1fr}}
+.cphome .st{flex:1;display:flex;align-items:center;align-content:center;justify-content:center;gap:22px 48px;flex-wrap:wrap}
+.cphome .vb{display:flex;align-items:flex-end;gap:16px;height:170px;flex:none}
+.cphome .vb>div{flex:none;width:72px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+.cphome .vb u{display:block;width:100%;height:calc(var(--h,0)*1px)}
+.cphome .vb u.c0{background:var(--acc)}.cphome .vb u.c1{background:var(--h3)}.cphome .vb u.cx{background:var(--mute)}
+.cphome .vb b{font-size:14px}
+.cphome .vb span{font-size:12px;color:var(--mute)}
+.cphome .tot{text-align:center}
+.cphome .tot span{font-size:13px;color:var(--mute)}
+.cphome .tot b{display:block;font-size:36px;line-height:1.1}
+.cphome .hw{display:flex;gap:10px;width:max-content;max-width:100%;margin:0 auto}
+.cphome .sc{overflow-x:auto;min-width:0}
+.cphome .lg2{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;line-height:12px;flex:none;color:var(--mute)}
+.cphome .lg2 i{width:12px;height:12px;border-radius:2px;display:block}
+.cphome #hm{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px;width:max-content}
+.cphome #hm i{border-radius:2px;cursor:pointer}
+.cphome .l0{background:var(--h0)}.cphome .l1{background:var(--h1)}.cphome .l2{background:var(--h2)}.cphome .l3{background:var(--h3)}.cphome .l4{background:var(--h4)}
+#tip{position:fixed;display:none;z-index:50;background:#0a0f16;color:#e6edf5;padding:6px 10px;border-radius:6px;font-size:12px;line-height:1.6;pointer-events:none;max-width:250px}
+.cphome .pn{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:6px;font-size:14px}
+.cphome .pn:empty{display:none}
+.cphome .pn a,.cphome .about a{color:var(--acc)}
+.cphome .dm{opacity:.7}
+.cphome .np h2{margin-bottom:6px}
+.cphome .np a{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.cphome .np a:first-of-type{border-top:0}
+.cphome .np a:hover .nt{color:var(--acc)}
+.cphome .nt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cphome .nd{flex:none;font-size:13px;color:var(--mute)}
+/* 深淺色切換過渡：用瀏覽器的 View Transitions 把新舊畫面做整頁交叉淡入，由 GPU 合成，不逐元素重算樣式 */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s;animation-timing-function:ease}
+.cpnav #cpth svg{transition:transform .5s cubic-bezier(.4,0,.2,1)}
+/* 換頁（含切換文章、分類）：跨頁 View Transitions，內容淡入淡出；頁首轉場期間獨立成層（由 head 的腳本掛上名稱），只讓頁籤色塊滑動 */
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+::view-transition-old(cpnav){display:none}
+::view-transition-new(cpnav){animation:none}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.cpnav #cpth svg{transition:none}}
+/* 頁尾：貼在頁面最下方 */
+body:has(.cpdoc),body:has(.cphome){display:flex;flex-direction:column;min-height:100vh}
+.cpfoot{margin-top:auto;display:flex;justify-content:center;align-items:center;gap:10px;padding:10px 16px;font-size:13px;color:#5b6776}
+html.dark .cpfoot{color:#93a1b3}
+.cpfoot a{display:flex;color:inherit}

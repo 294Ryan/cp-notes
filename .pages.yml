@@ -1,0 +1,76 @@
+media:    # 圖片：資料夾要與文章同名，例如 notes/DP/dp-intro/1.png
+  - name: notesImages
+    label: 筆記圖片
+    input: notes
+    output: /notes
+    extensions: [png, jpg, jpeg, gif, webp, svg]
+  - name: contestsImages
+    label: 心得圖片
+    input: contests
+    output: /contests
+    extensions: [png, jpg, jpeg, gif, webp, svg]
+  - name: solutionsImages
+    label: 解題圖片
+    input: solutions
+    output: /solutions
+    extensions: [png, jpg, jpeg, gif, webp, svg]
+
+content:
+  - name: solutions
+    label: 解題
+    type: group
+    items:
+      - name: solutionsMd
+        label: 說明 (.md)
+        type: collection
+        path: solutions
+        subfolders: true
+        format: raw
+        filename:
+          template: "{primary}.md"    # 副檔名由這裡決定，一種副檔名要一個 collection
+          field: create    # 新增時顯示檔名輸入框
+      - name: solutionsCpp
+        label: C++ (.cpp)
+        type: collection
+        path: solutions
+        subfolders: true
+        format: code
+        filename:
+          template: "{primary}.cpp"    # 副檔名由這裡決定，一種副檔名要一個 collection
+          field: create    # 新增時顯示檔名輸入框
+      - name: solutionsPy
+        label: Python (.py)
+        type: collection
+        path: solutions
+        subfolders: true
+        format: code
+        filename:
+          template: "{primary}.py"    # 副檔名由這裡決定，一種副檔名要一個 collection
+          field: create    # 新增時顯示檔名輸入框
+      - name: solutionsC
+        label: C (.c)
+        type: collection
+        path: solutions
+        subfolders: true
+        format: code
+        filename:
+          template: "{primary}.c"    # 副檔名由這裡決定，一種副檔名要一個 collection
+          field: create    # 新增時顯示檔名輸入框
+  - name: notes
+    label: 程式筆記
+    type: collection
+    path: notes
+    subfolders: true
+    format: raw
+    filename:
+      template: "{primary}.md"    # 副檔名由這裡決定，一種副檔名要一個 collection
+      field: create    # 新增時顯示檔名輸入框
+  - name: contests
+    label: 競程心得
+    type: collection
+    path: contests
+    subfolders: true
+    format: raw
+    filename:
+      template: "{primary}.md"    # 副檔名由這裡決定，一種副檔名要一個 collection
+      field: create    # 新增時顯示檔名輸入框
