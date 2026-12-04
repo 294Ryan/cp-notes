@@ -1,6 +1,10 @@
 baseURL = "https://294Ryan.github.io/cp-notes/"
 languageCode = "zh-TW"
-title = "294Ryan"
+title = "294Ryan CP-Notes"
 theme = "hextra"
+
+[params]
+  description = "294Ryan's Notes on Competitive Programming and Computer Science."
+
 [params.search]
   enable = false
